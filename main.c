@@ -322,8 +322,10 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 			if (SDL_PointInRectFloat(&p, &NewFile_button)) {
 				if (PROGRAM_FLAGS & FLAG_NOTSAVED) {
-					if (ShowUnsavedDialog() == DIALOG_YES)
+					if (ShowUnsavedDialog() == DIALOG_YES) {
 						ClearLevelPack();
+						PROGRAM_FLAGS &= ~FLAG_NOTSAVED;
+					}
 				} else {
 					ClearLevelPack();
 				}
@@ -331,8 +333,10 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 			if (SDL_PointInRectFloat(&p, &OpenFile_button)) {
 				if (PROGRAM_FLAGS & FLAG_NOTSAVED) {
-					if (ShowUnsavedDialog() == DIALOG_YES)
+					if (ShowUnsavedDialog() == DIALOG_YES) {
 						SDL_ShowOpenFileDialog(FileOpenCallback, 0, window, 0, 0, 0, 0);
+						PROGRAM_FLAGS &= ~FLAG_NOTSAVED;
+					}
 				} else {
 					SDL_ShowOpenFileDialog(FileOpenCallback, 0, window, 0, 0, 0, 0);
 				}
