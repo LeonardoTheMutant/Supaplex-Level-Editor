@@ -1,4 +1,4 @@
-CC := tcc
+CC := cc
 PKG_CONFIG := pkg-config
 
 SDL3_CFLAGS := $(shell $(PKG_CONFIG) --cflags sdl3 2>/dev/null)
