@@ -1,0 +1,109 @@
+#include <SDL3/SDL.h>
+
+#ifndef __INFO_H__
+#define __INFO_H__
+
+#define LEVEL_WIDTH 60
+#define LEVEL_HEIGHT 24
+#define FIELD_SIZE (LEVEL_WIDTH*LEVEL_HEIGHT)
+#define TILE_SIZE 10
+#define LEVEL_TEXTURE_W (LEVEL_WIDTH*TILE_SIZE)
+#define LEVEL_TEXTURE_H (LEVEL_HEIGHT*TILE_SIZE)
+#define LEVEL_BYTES (FIELD_SIZE + 96)
+#define LEVEL_COUNT 111
+
+enum PROGRAM_FLAG {
+	FLAG_REDRAWSCR = 1 << 0, // Redraw the screen
+	FLAG_REDRAWLVL = 1 << 1, // Update the field picture (does not refresh screen on its own)
+	FLAG_TITLEEDIT = 1 << 2, // User is editing the Level Title
+	FLAG_NOTSAVED  = 1 << 3 // There are unsaved changes
+};
+
+enum {
+	LVL_FIELD = 0,
+	LVL_GRAVITY = (FIELD_SIZE) + 4,
+	LVL_VERSION = LVL_GRAVITY + 1,
+	LVL_TITLE = LVL_VERSION + 1,
+	LVL_ZONKS = LVL_TITLE + 23,
+	LVL_INFOTRONS = LVL_ZONKS + 1,
+	LVL_PORTS_COUNT = LVL_INFOTRONS + 1,
+	LVL_PORTS = LVL_PORTS_COUNT + 1,
+	LVL_DEMO = LVL_PORTS + 60
+};
+
+enum Tile {
+	TILE_NONE,
+	TILE_ZONK,
+	TILE_BASE,
+	TILE_MURPHY,
+	TILE_INFOTRON,
+	TILE_RAM,
+	TILE_HARDWARE_BLOCK,
+	TILE_EXIT,
+	TILE_ORANGEDISK,
+	TILE_PORT_LEFTRIGHT,
+	TILE_PORT_UPDOWN,
+	TILE_PORT_RIGHTLEFT,
+	TILE_PORT_DOWNUP,
+	TILE_SPORT_LEFTRIGHT,
+	TILE_SPORT_UPDOWN,
+	TILE_SPORT_RIGHTLEFT,
+	TILE_SPORT_DOWNUP,
+	TILE_SNIKSNAK,
+	TILE_YELLOWDISK,
+	TILE_TERMINAL,
+	TILE_REDDISK,
+	TILE_PORT_VERTICAL,
+	TILE_PORT_HORIZONTAL,
+	TILE_PORT_CROSS,
+	TILE_ELECTRON,
+	TILE_BUG,
+	TILE_RAM_HORIZONTAL_LEFT,
+	TILE_RAM_HORIZONTAL_RIGHT,
+	TILE_HARDWARE_RADIAL,
+	TILE_HARDWARE_GREEN,
+	TILE_HARDWARE_BLUE,
+	TILE_HARDWARE_RED,
+	TILE_HARDWARE_STRIPES,
+	TILE_HARDWARE_RESISTOR1,
+	TILE_HARDWARE_CAPACITOR,
+	TILE_HARDWARE_RESISTOR2,
+	TILE_HARDWARE_RESISTOR3,
+	TILE_HARDWARE_RESISTOR4,
+	TILE_RAM_VERTICAL_TOP,
+	TILE_RAM_VERTICAL_BOTTOM,
+	TILE_INVISIBLE
+};
+
+#define TILE_COUNT (TILE_INVISIBLE + 1)
+
+extern const char tileNames[TILE_COUNT][64];
+
+enum YesNoCancel_answer {
+	DIALOG_NONE,
+	DIALOG_YES,
+	DIALOG_NO,
+	DIALOG_CANCEL
+};
+
+typedef struct {
+	Uint8 hi;
+	Uint8 lo;
+	Uint8 grav;
+	Uint8 freeze_zonks;
+	Uint8 freeze_enemies;
+} specialport_t;
+
+typedef struct {
+	Uint8 field[FIELD_SIZE];
+	Uint8 gravity;
+	Uint8 version;
+	char title[24];
+	Uint8 freeze_zonks;
+	Uint8 infotrons_count;
+	Uint8 specialports_count;
+	specialport_t specialports[10];
+	Uint8 demo;
+} level_t;
+
+#endif
