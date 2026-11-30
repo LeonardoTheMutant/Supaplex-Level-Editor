@@ -244,7 +244,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 					default:
 						if ((keycode > 0x1f) && (keycode < 0x7f) && (len < 23) && (TitleCursor <= len)) {
 							SDL_memmove(&title[TitleCursor + 1], &title[TitleCursor], 23 - TitleCursor);
-							title[TitleCursor] = keycode;
+							title[TitleCursor] = SDL_toupper(keycode);
 							TitleCursor++;
 						}
 				}
