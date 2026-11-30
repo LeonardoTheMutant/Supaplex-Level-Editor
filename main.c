@@ -274,7 +274,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						if (TitleCursor < l->specialports_count)
 							l->specialports[TitleCursor].grav = !l->specialports[TitleCursor].grav;
 						break;
-					case SDLK_Z:
+					case SDLK_F:
 						if (TitleCursor < l->specialports_count)
 							l->specialports[TitleCursor].freeze_zonks = l->specialports[TitleCursor].freeze_zonks ? 0 : 2; //Yes, 2, this is not a mistake!
 						break;
@@ -338,7 +338,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 					break;
 				case SDL_SCANCODE_P: //Go into Special Port editing mode
 					TitleCursor = 0;
-					SDL_snprintf(Status_bar_msg, STATUSBAR_MSG_LEN, "Editing Special Ports... Toggle [G]ravity, [Z]onks Freeze or [E]nemy Freeze");
+					SDL_snprintf(Status_bar_msg, STATUSBAR_MSG_LEN, "Editing Special Ports... Toggle [G]ravity, Zonks [F]reeze or [E]nemy Freeze");
 					PROGRAM_FLAGS |= FLAG_SPORTEDIT|FLAG_NOTSAVED;
 					break;
 				case SDL_SCANCODE_PAGEUP:
