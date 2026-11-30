@@ -1,6 +1,8 @@
 #include <SDL3/SDL.h>
 
-#include "lvleditor.h"
+#include "main.h"
+
+SDL_Texture *level_texture = 0;
 
 SDL_Surface* LoadImage(const char *filepath) {
 	char *path = 0;

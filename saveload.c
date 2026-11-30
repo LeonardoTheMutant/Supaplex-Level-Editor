@@ -1,6 +1,6 @@
 #include <SDL3/SDL.h>
 
-#include "lvleditor.h"
+#include "main.h"
 #include "saveload.h"
 #include "info.h"
 
@@ -35,11 +35,11 @@ void ClearLevelPack(void) {
 		l->infotrons_count    = 0;
 		l->specialports_count = 0;
 		for (Uint8 port = 0; port < 10; port++) {
-			l->specialports->hi             = 0;
-			l->specialports->lo             = 0;
-			l->specialports->grav           = 0;
-			l->specialports->freeze_zonks   = 0;
-			l->specialports->freeze_enemies = 0;
+			l->specialports[port].hi             = 0;
+			l->specialports[port].lo             = 0;
+			l->specialports[port].grav           = 0;
+			l->specialports[port].freeze_zonks   = 0;
+			l->specialports[port].freeze_enemies = 0;
 		}
 		l->demo = leveldat_buffer[(LEVEL_BYTES*level) + LVL_DEMO];
 	}
@@ -58,11 +58,11 @@ void LoadLevelPack(void) {
 		l->infotrons_count    = leveldat_buffer[(LEVEL_BYTES*level) + LVL_INFOTRONS];
 		l->specialports_count = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS_COUNT];
 		for (Uint8 port = 0; port < 10; port++) {
-			l->specialports->hi             = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 0];
-			l->specialports->lo             = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 1];
-			l->specialports->grav           = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 2];
-			l->specialports->freeze_zonks   = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 3];
-			l->specialports->freeze_enemies = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 4];
+			l->specialports[port].hi             = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 0];
+			l->specialports[port].lo             = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 1];
+			l->specialports[port].grav           = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 2];
+			l->specialports[port].freeze_zonks   = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 3];
+			l->specialports[port].freeze_enemies = leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 4];
 		}
 		l->demo = leveldat_buffer[(LEVEL_BYTES*level) + LVL_DEMO];
 	}
@@ -80,11 +80,11 @@ void SaveLevelPack(void) {
 		leveldat_buffer[(LEVEL_BYTES*level) + LVL_INFOTRONS]   = l->infotrons_count;
 		leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS_COUNT] = l->specialports_count;
 		for (Uint8 port = 0; port < 10; port++) {
-			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 0] = l->specialports->hi;
-			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 1] = l->specialports->lo;
-			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 2] = l->specialports->grav;
-			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 3] = l->specialports->freeze_zonks;
-			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + 4] = l->specialports->freeze_enemies;
+			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 0] = l->specialports[port].hi;
+			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 1] = l->specialports[port].lo;
+			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 2] = l->specialports[port].grav;
+			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 3] = l->specialports[port].freeze_zonks;
+			leveldat_buffer[(LEVEL_BYTES*level) + LVL_PORTS + port*6 + 4] = l->specialports[port].freeze_enemies;
 		}
 		leveldat_buffer[(LEVEL_BYTES*level) + LVL_DEMO] = l->demo;
 	}

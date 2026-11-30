@@ -1,10 +1,12 @@
-#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keycode.h>
+#include <SDL3/SDL_stdinc.h>
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
-#include "lvleditor.h"
+#include "main.h"
 #include "info.h"
+#include "tile.h"
 #include "visual.h"
 #include "dialogs.h"
 #include "saveload.h"
@@ -23,10 +25,10 @@ const char tileNames[TILE_COUNT][64] = {
 	[TILE_PORT_UPDOWN] = "Port (Up to Down)",
 	[TILE_PORT_RIGHTLEFT] = "Port (Right to Left)",
 	[TILE_PORT_DOWNUP] = "Port (Down to Up)",
-	[TILE_SPORT_LEFTRIGHT] = "Gravity Port (Left to Right)",
-	[TILE_SPORT_UPDOWN] = "Gravity Port (Up to Down)",
-	[TILE_SPORT_RIGHTLEFT] = "Gravity Port (Right to Left)",
-	[TILE_SPORT_DOWNUP] = "Gravity Port (Down to Up)",
+	[TILE_SPORT_LEFTRIGHT] = "Special Port (Left to Right)",
+	[TILE_SPORT_UPDOWN] = "Special Port (Up to Down)",
+	[TILE_SPORT_RIGHTLEFT] = "Special Port (Right to Left)",
+	[TILE_SPORT_DOWNUP] = "Special Port (Down to Up)",
 	[TILE_SNIKSNAK] = "Snik Snak",
 	[TILE_YELLOWDISK] = "Utility Disk (Yellow/Pushable)",
 	[TILE_TERMINAL] = "Terminal",
@@ -77,15 +79,13 @@ Uint8 CUR_LEVEL = 0;
 
 enum PROGRAM_FLAG PROGRAM_FLAGS = FLAG_REDRAWSCR|FLAG_REDRAWLVL;
 
-enum Tile SelectedTile = TILE_NONE;
+enum Tile SelectedTileType = TILE_NONE;
 
 SDL_Surface *tiles[TILE_COUNT] = {0};
 SDL_Texture *tiletextures[TILE_COUNT] = {0};
-SDL_Texture *level_texture = 0;
 
 Uint8 leveldat_buffer[LEVEL_COUNT*LEVEL_BYTES] = { 0 };
 level_t levels[LEVEL_COUNT] = { 0 };
-
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	BasePath = SDL_GetBasePath();
@@ -131,6 +131,12 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	tiles[TILE_PORT_CROSS] = LoadImage("graphics/port_cross.png");
 	tiles[TILE_PORT_HORIZONTAL] = LoadImage("graphics/port_horizontal.png");
 	tiles[TILE_PORT_VERTICAL] = LoadImage("graphics/port_vertical.png");
+
+	//SPECIAL PORTS
+	tiles[TILE_SPORT_LEFTRIGHT] = LoadImage("graphics/port_special_left_to_right.png");
+	tiles[TILE_SPORT_UPDOWN] = LoadImage("graphics/port_special_up_to_down.png");
+	tiles[TILE_SPORT_RIGHTLEFT] = LoadImage("graphics/port_special_right_to_left.png");
+	tiles[TILE_SPORT_DOWNUP] = LoadImage("graphics/port_special_down_to_up.png");
 
 	//RAM
 	tiles[TILE_RAM] = LoadImage("graphics/ram.png");
@@ -232,6 +238,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						break;
 					case SDLK_ESCAPE:
 					case SDLK_RETURN:
+						SDL_snprintf(Status_bar_msg, STATUSBAR_MSG_LEN, "Edited Level's title");
 						PROGRAM_FLAGS &= ~FLAG_TITLEEDIT;
 						break;
 					default:
@@ -246,8 +253,43 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				break;
 			}
 
+			if (PROGRAM_FLAGS & FLAG_SPORTEDIT) {
+				//Doing the keyboard input for the Special Ports editing
+				SDL_Keycode keycode = SDL_GetKeyFromScancode(event->key.scancode, event->key.mod, 0);
+				level_t *l = &levels[CUR_LEVEL];
+				switch (keycode) {
+					case SDLK_UP:
+						if (TitleCursor)
+							TitleCursor--;
+						break;
+					case SDLK_DOWN:
+						if (TitleCursor < (MAX_SPECIALPORTS - 1))
+							TitleCursor++;
+						break;
+					case SDLK_E:
+						if (TitleCursor < l->specialports_count)
+							l->specialports[TitleCursor].freeze_enemies = !l->specialports[TitleCursor].freeze_enemies;
+						break;
+					case SDLK_G:
+						if (TitleCursor < l->specialports_count)
+							l->specialports[TitleCursor].grav = !l->specialports[TitleCursor].grav;
+						break;
+					case SDLK_Z:
+						if (TitleCursor < l->specialports_count)
+							l->specialports[TitleCursor].freeze_zonks = l->specialports[TitleCursor].freeze_zonks ? 0 : 2; //Yes, 2, this is not a mistake!
+						break;
+					case SDLK_P:
+					case SDLK_ESCAPE:
+					case SDLK_RETURN:
+						PROGRAM_FLAGS &= ~FLAG_SPORTEDIT;
+						SDL_snprintf(Status_bar_msg, STATUSBAR_MSG_LEN, "Edited Special Ports");
+						break;
+				}
+				PROGRAM_FLAGS |= FLAG_REDRAWSCR;
+				break;
+			}
+
 			//Listen for the Editor buttons
-			Uint8 *tile = &levels[CUR_LEVEL].field[LevelCursor.y*LEVEL_WIDTH + LevelCursor.x];
 			switch (event->key.scancode) {
 				case SDL_SCANCODE_UP:
 					if (LevelCursor.y) LevelCursor.y--;
@@ -262,16 +304,15 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 					if (LevelCursor.x > 0) LevelCursor.x--;
 					break;
 				case SDL_SCANCODE_Z: //Previous tile type
-					if (SelectedTile > TILE_NONE)
-						SelectedTile--; // previous tile
+					if (SelectedTileType > TILE_NONE)
+						SelectedTileType--; // previous tile
 					break;
 				case SDL_SCANCODE_X: //Next tile type
-					if (SelectedTile < (TILE_COUNT - 1))
-						(SelectedTile)++; // next tile
+					if (SelectedTileType < (TILE_COUNT - 1))
+						(SelectedTileType)++; // next tile
 					break;
 				case SDL_SCANCODE_SPACE: //place tile
-					*tile = SelectedTile;
-					PROGRAM_FLAGS |= FLAG_REDRAWLVL|FLAG_NOTSAVED;
+					PlaceTile(LevelCursor.x, LevelCursor.y, SelectedTileType);
 					break;
 				case SDL_SCANCODE_G: //toggle gravity
 					levels[CUR_LEVEL].gravity = !levels[CUR_LEVEL].gravity;
@@ -292,7 +333,13 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 					break;
 				case SDL_SCANCODE_L: //Go into title editing mode
 					TitleCursor = 0;
+					SDL_snprintf(Status_bar_msg, STATUSBAR_MSG_LEN, "Editing level's title...");
 					PROGRAM_FLAGS |= FLAG_TITLEEDIT|FLAG_NOTSAVED;
+					break;
+				case SDL_SCANCODE_P: //Go into Special Port editing mode
+					TitleCursor = 0;
+					SDL_snprintf(Status_bar_msg, STATUSBAR_MSG_LEN, "Editing Special Ports... Toggle [G]ravity, [Z]onks Freeze or [E]nemy Freeze");
+					PROGRAM_FLAGS |= FLAG_SPORTEDIT|FLAG_NOTSAVED;
 					break;
 				case SDL_SCANCODE_PAGEUP:
 					if (CUR_LEVEL > 0) {
@@ -349,24 +396,25 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 
 			if (SDL_PointInRectFloat(&p, &Level_Image)) {
+				if (PROGRAM_FLAGS & (FLAG_TITLEEDIT|FLAG_SPORTEDIT)) break;
+
 				LevelCursor.x = (p.x - Level_Image.x) / TILE_SIZE;
 				LevelCursor.y = (p.y - Level_Image.y) / TILE_SIZE;
-				Uint8 *tile = &levels[CUR_LEVEL].field[LevelCursor.y*LEVEL_WIDTH + LevelCursor.x];
-				*tile = SelectedTile;
+				PlaceTile(LevelCursor.x, LevelCursor.y, SelectedTileType);
 				PROGRAM_FLAGS |= FLAG_REDRAWSCR|FLAG_REDRAWLVL;
 			}
 			break;
 		case SDL_EVENT_MOUSE_WHEEL: //Scroll wheel
 			float scroll_v = event->wheel.y;
 			if (scroll_v > 0) {
-				if (SelectedTile < (TILE_COUNT - 1)) {
-					(SelectedTile)++; // next tile
+				if (SelectedTileType < (TILE_COUNT - 1)) {
+					(SelectedTileType)++; // next tile
 					PROGRAM_FLAGS |= FLAG_REDRAWSCR;
 				}
 
 			} else if (scroll_v < 0) {
-				if (SelectedTile > TILE_NONE) {
-					SelectedTile--; // previous tile
+				if (SelectedTileType > TILE_NONE) {
+					SelectedTileType--; // previous tile
 					PROGRAM_FLAGS |= FLAG_REDRAWSCR;
 				}
 			}
@@ -420,20 +468,20 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	}
 
 	// Selected Tile info
-	SDL_snprintf(str, str_size, "Selected tile (Z/X): %d - %s", SelectedTile, tileNames[SelectedTile]);
+	SDL_snprintf(str, str_size, "Selected tile (Z/X): %d - %s", SelectedTileType, tileNames[SelectedTileType]);
 	RenderText(renderer, 128, 16, str, textcolor, textcolor, textcolor);
 
 	// Level itself
 	SDL_RenderTexture(renderer, level_texture, 0, &Level_Image);
 
 	// Field cursor
-	if (!(PROGRAM_FLAGS & FLAG_TITLEEDIT)) {
+	if (!(PROGRAM_FLAGS & (FLAG_TITLEEDIT|FLAG_SPORTEDIT))) {
 		SDL_FRect LevelCursor_rect = { (Level_Image.x + LevelCursor.x * TILE_SIZE), (Level_Image.y + LevelCursor.y * TILE_SIZE), TILE_SIZE, TILE_SIZE };
 		SDL_SetRenderDrawColor(renderer, 0, 0xff, 0xff, SDL_ALPHA_OPAQUE);
 		SDL_RenderRect(renderer, &LevelCursor_rect);
 	}
 
-	SDL_snprintf(str, str_size, "Tile x%02d y%02d: %02d - %s", LevelCursor.x, LevelCursor.y, *tile, tileNames[*tile]);
+	SDL_snprintf(str, str_size, "Tile x%02dy%02d: %02d - %s", LevelCursor.x, LevelCursor.y, *tile, tileNames[*tile]);
 	RenderText(renderer, 0, 0 + Level_Image.y +  LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
 
 	// Gravity
@@ -452,14 +500,29 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_snprintf(str, str_size, "Infotrons: %d (A/S)", l->infotrons_count);
 	RenderText(renderer, 0, 64 + Level_Image.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
 
-	// Gravity Ports info
-	SDL_snprintf(str, str_size, "Gravity Ports: %d", l->specialports_count);
+	// Special Ports info
+	SDL_snprintf(str, str_size, "Special [P]orts: %d", l->specialports_count);
 	RenderText(renderer, 0, 80 + Level_Image.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
-	for (Uint8 port = 0; port < 10; port++) {
-		SDL_snprintf(str, str_size, "%2d: %02X %02X %02X %02X %02X", port + 1, l->specialports->hi, l->specialports->lo, l->specialports->grav, l->specialports->freeze_zonks, l->specialports->freeze_enemies);
+	for (Uint8 port = 0; port < MAX_SPECIALPORTS; port++) {
+		Uint16 tilepos = (l->specialports[port].hi << 8) | l->specialports[port].lo;
+		tilepos /= 2;
+		SDL_snprintf(str, str_size, "%2d: x%02d y%02d %1s %2s %2s", port + 1, (tilepos % LEVEL_WIDTH), (tilepos / LEVEL_WIDTH), \
+			(l->specialports[port].grav ? "G" : ""), (l->specialports[port].freeze_zonks ? "FZ" : ""), (l->specialports[port].freeze_enemies ? "FE" : ""));
 		Uint8 row = port / 5;
 		textcolor = (port < l->specialports_count) ? 0x9f : 0x1f;
-		RenderText(renderer, (200 + row*160), ((16 + Level_Image.y + LEVEL_TEXTURE_H) + port*16 - (row * 80)), str, textcolor, textcolor, textcolor);
+		Uint16 posX = (200 + row*176);
+		Uint16 posY = ((16 + Level_Image.y + LEVEL_TEXTURE_H) + port*16 - (row * 80));
+		RenderText(renderer, posX, posY, str, textcolor, textcolor, textcolor);
+
+	}
+	// Editing Cursor
+	if (PROGRAM_FLAGS & FLAG_SPORTEDIT) {
+		Uint8 row = TitleCursor / 5;
+		Uint16 posX = (200 + row*176);
+		Uint16 posY = ((16 + Level_Image.y + LEVEL_TEXTURE_H) + TitleCursor*16 - (row * 80));
+		SDL_FRect cursor = { (posX - 2), posY, (SDL_strlen(str)*8 + 4), 18 };
+		SDL_SetRenderDrawColor(renderer, 0, 0xff, 0xff, SDL_ALPHA_OPAQUE);
+		SDL_RenderRect(renderer, &cursor);
 	}
 
 	//textcolor = 0x7f;

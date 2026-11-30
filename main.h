@@ -22,7 +22,6 @@ extern enum PROGRAM_FLAG PROGRAM_FLAGS;
 
 extern SDL_Surface *tiles[TILE_COUNT];
 extern SDL_Texture *tiletextures[TILE_COUNT];
-extern SDL_Texture *level_texture;
 extern Uint8 leveldat_buffer[LEVEL_COUNT*LEVEL_BYTES];
 extern level_t levels[LEVEL_COUNT];
 extern Uint8 CUR_LEVEL;

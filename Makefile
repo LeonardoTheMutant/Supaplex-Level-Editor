@@ -9,7 +9,7 @@ CFLAGS   := -O2
 LDFLAGS  :=
 LDLIBS   :=
 
-SOURCES := main.c dialogs.c saveload.c visual.c
+SOURCES := main.c dialogs.c saveload.c visual.c tile.c
 OBJECTS := $(SOURCES:.c=.o)
 DEPS    := $(OBJECTS:.o=.d)
 

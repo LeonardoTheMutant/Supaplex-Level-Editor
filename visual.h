@@ -3,6 +3,8 @@
 #ifndef __VISUAL_H__
 #define __VISUAL_H__
 
+extern SDL_Texture *level_texture;
+
 /**
  * Load an Image as SDL_Surface
  *

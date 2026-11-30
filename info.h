@@ -11,12 +11,14 @@
 #define LEVEL_TEXTURE_H (LEVEL_HEIGHT*TILE_SIZE)
 #define LEVEL_BYTES (FIELD_SIZE + 96)
 #define LEVEL_COUNT 111
+#define MAX_SPECIALPORTS 10
 
 enum PROGRAM_FLAG {
 	FLAG_REDRAWSCR = 1 << 0, // Redraw the screen
 	FLAG_REDRAWLVL = 1 << 1, // Update the field picture (does not refresh screen on its own)
 	FLAG_TITLEEDIT = 1 << 2, // User is editing the Level Title
-	FLAG_NOTSAVED  = 1 << 3 // There are unsaved changes
+	FLAG_SPORTEDIT = 1 << 3, // User is editing the Special Ports
+	FLAG_NOTSAVED  = 1 << 4 // There are unsaved changes
 };
 
 enum {

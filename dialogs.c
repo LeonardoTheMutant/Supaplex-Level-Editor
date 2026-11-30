@@ -1,6 +1,6 @@
 #include <SDL3/SDL.h>
 
-#include "lvleditor.h"
+#include "main.h"
 #include "saveload.h"
 
 void SDLCALL FileOpenCallback(void *userdata, const char *const *file, int filter) {
