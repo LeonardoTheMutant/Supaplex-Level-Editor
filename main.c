@@ -1,3 +1,4 @@
+#include <SDL3/SDL_events.h>
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -67,6 +68,7 @@ char Status_bar_msg[STATUSBAR_MSG_LEN] = { 0 };
 SDL_FRect NewFile_button = {0, 0, 32, 32};
 SDL_FRect OpenFile_button = {32, 0, 32, 32};
 SDL_FRect SaveFile_button = {64, 0, 32, 32};
+SDL_FRect Level_Image = { 0, 32, LEVEL_TEXTURE_W, LEVEL_TEXTURE_H };
 SDL_FRect Status_bar = {0};
 
 SDL_Point LevelCursor = { 0 };
@@ -317,7 +319,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			}
 			PROGRAM_FLAGS |= FLAG_REDRAWSCR;
 			break;
-		case SDL_EVENT_MOUSE_BUTTON_UP: //Mouse click
+		case SDL_EVENT_MOUSE_BUTTON_DOWN: //Mouse click
 			const SDL_FPoint p = { event->button.x, event->button.y };
 
 			if (SDL_PointInRectFloat(&p, &NewFile_button)) {
@@ -344,6 +346,30 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 			if (SDL_PointInRectFloat(&p, &SaveFile_button))
 				SDL_ShowSaveFileDialog(FileSaveCallback, 0, window, 0, 0, 0);
+
+
+			if (SDL_PointInRectFloat(&p, &Level_Image)) {
+				LevelCursor.x = (p.x - Level_Image.x) / TILE_SIZE;
+				LevelCursor.y = (p.y - Level_Image.y) / TILE_SIZE;
+				Uint8 *tile = &levels[CUR_LEVEL].field[LevelCursor.y*LEVEL_WIDTH + LevelCursor.x];
+				*tile = SelectedTile;
+				PROGRAM_FLAGS |= FLAG_REDRAWSCR|FLAG_REDRAWLVL;
+			}
+			break;
+		case SDL_EVENT_MOUSE_WHEEL: //Scroll wheel
+			float scroll_v = event->wheel.y;
+			if (scroll_v > 0) {
+				if (SelectedTile < (TILE_COUNT - 1)) {
+					(SelectedTile)++; // next tile
+					PROGRAM_FLAGS |= FLAG_REDRAWSCR;
+				}
+
+			} else if (scroll_v < 0) {
+				if (SelectedTile > TILE_NONE) {
+					SelectedTile--; // previous tile
+					PROGRAM_FLAGS |= FLAG_REDRAWSCR;
+				}
+			}
 			break;
 	}
 
@@ -398,43 +424,42 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	RenderText(renderer, 128, 16, str, textcolor, textcolor, textcolor);
 
 	// Level itself
-	SDL_FRect level_dst = { 0, 32, LEVEL_TEXTURE_W, LEVEL_TEXTURE_H };
-	SDL_RenderTexture(renderer, level_texture, 0, &level_dst);
+	SDL_RenderTexture(renderer, level_texture, 0, &Level_Image);
 
 	// Field cursor
 	if (!(PROGRAM_FLAGS & FLAG_TITLEEDIT)) {
-		SDL_FRect LevelCursor_rect = { (level_dst.x + LevelCursor.x * TILE_SIZE), (level_dst.y + LevelCursor.y * TILE_SIZE), TILE_SIZE, TILE_SIZE };
+		SDL_FRect LevelCursor_rect = { (Level_Image.x + LevelCursor.x * TILE_SIZE), (Level_Image.y + LevelCursor.y * TILE_SIZE), TILE_SIZE, TILE_SIZE };
 		SDL_SetRenderDrawColor(renderer, 0, 0xff, 0xff, SDL_ALPHA_OPAQUE);
 		SDL_RenderRect(renderer, &LevelCursor_rect);
 	}
 
 	SDL_snprintf(str, str_size, "Tile x%02d y%02d: %02d - %s", LevelCursor.x, LevelCursor.y, *tile, tileNames[*tile]);
-	RenderText(renderer, 0, 0 + level_dst.y +  LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
+	RenderText(renderer, 0, 0 + Level_Image.y +  LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
 
 	// Gravity
 	SDL_snprintf(str, str_size, "[G]ravity: %s", l->gravity ? "On" : "Off");
-	RenderText(renderer, 0, 16 + level_dst.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
+	RenderText(renderer, 0, 16 + Level_Image.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
 
 	// Version byte
 	SDL_snprintf(str, str_size, "Version: %d (0x%02X)", l->version, l->version);
-	RenderText(renderer, 0, 32 + level_dst.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
+	RenderText(renderer, 0, 32 + Level_Image.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
 
 	// Zonks freeze state
 	SDL_snprintf(str, str_size, "Zonks are %s", l->freeze_zonks ? "[f]rozen" : "un[f]rozen");
-	RenderText(renderer, 0, 48 + level_dst.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
+	RenderText(renderer, 0, 48 + Level_Image.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
 
 	// Number of infotrons
 	SDL_snprintf(str, str_size, "Infotrons: %d (A/S)", l->infotrons_count);
-	RenderText(renderer, 0, 64 + level_dst.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
+	RenderText(renderer, 0, 64 + Level_Image.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
 
 	// Gravity Ports info
 	SDL_snprintf(str, str_size, "Gravity Ports: %d", l->specialports_count);
-	RenderText(renderer, 0, 80 + level_dst.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
+	RenderText(renderer, 0, 80 + Level_Image.y + LEVEL_TEXTURE_H, str, textcolor, textcolor, textcolor);
 	for (Uint8 port = 0; port < 10; port++) {
 		SDL_snprintf(str, str_size, "%2d: %02X %02X %02X %02X %02X", port + 1, l->specialports->hi, l->specialports->lo, l->specialports->grav, l->specialports->freeze_zonks, l->specialports->freeze_enemies);
 		Uint8 row = port / 5;
 		textcolor = (port < l->specialports_count) ? 0x9f : 0x1f;
-		RenderText(renderer, (200 + row*160), ((16 + level_dst.y + LEVEL_TEXTURE_H) + port*16 - (row * 80)), str, textcolor, textcolor, textcolor);
+		RenderText(renderer, (200 + row*160), ((16 + Level_Image.y + LEVEL_TEXTURE_H) + port*16 - (row * 80)), str, textcolor, textcolor, textcolor);
 	}
 
 	//textcolor = 0x7f;
